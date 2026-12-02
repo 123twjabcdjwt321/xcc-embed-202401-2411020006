@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07121a">
+<title>感知此刻的环境 · STM32 DHT11</title>
+<style>
+  :root{
+    --bg:#07121a;
+    --xian:rgba(255,255,255,.075);
+    --qing:#5eead4;
+    --qing2:#2dd4bf;
+    --lan:#93c5fd;
+    --bai:#e3eef3;
+    --hui:#5b7280;
+    --hui2:#8ba2af;
+    --cheng:#f5a524;
+    --hong:#f2555a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);overflow-x:hidden}
+  body{
+    color:var(--bai);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-variant-numeric:tabular-nums;
+    background:
+      radial-gradient(780px 420px at 50% -8%, rgba(45,212,191,.085), transparent 62%),
+      linear-gradient(180deg,#0c1b23 0%, #07121a 42%, #050e14 100%);
+    min-height:100vh;
+    padding:0 0 calc(28px + env(safe-area-inset-bottom));
+  }
+  .bao{max-width:560px;margin:0 auto;padding:0 20px}
+
+  /* ---------- 页头 ---------- */
+  .ding{display:flex;align-items:baseline;justify-content:space-between;
+    padding:22px 0 0;gap:12px}
+  .ding .zuo{font-size:12.5px;letter-spacing:.24em;color:#cfe3ea;white-space:nowrap}
+  .ding .you{font-size:11px;letter-spacing:.18em;color:var(--hui);white-space:nowrap}
+
+  /* ---------- 封面 ---------- */
+  .fengmian{padding:34px 0 26px}
+  .ying{font-size:10.5px;letter-spacing:.30em;color:var(--qing2);text-transform:uppercase;
+    margin-bottom:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  h1{margin:0;font-size:clamp(1.55rem,7.2vw,2rem);line-height:1.25;font-weight:700;
+    letter-spacing:-.01em;color:#f2f8fb}
+  .fu{margin:12px 0 0;font-size:12.5px;line-height:1.6;color:var(--hui2);letter-spacing:.02em}
+  .lian{display:flex;align-items:center;gap:8px;margin-top:26px;font-size:11.5px;
+    letter-spacing:.10em;color:var(--hui2)}
+  .lian i{width:7px;height:7px;border-radius:50%;background:var(--qing2);
+    box-shadow:0 0 12px rgba(45,212,191,.9);flex-shrink:0;animation:maibo 2s infinite}
+  .lian.warn i{background:var(--cheng);box-shadow:0 0 12px rgba(245,165,36,.9)}
+  .lian.bad i{background:var(--hong);box-shadow:0 0 12px rgba(242,85,90,.9);animation:none}
+  .lian.idle i{background:var(--hui);box-shadow:none;animation:none}
+  @keyframes maibo{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.86)}}
+
+  /* ---------- 分隔线 ---------- */
+  hr{border:0;border-top:1px solid var(--xian);margin:0}
+
+  /* ---------- 数值区块 ---------- */
+  .kuai{padding:26px 0 22px}
+  .kuai-tou{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .kuai-tou .zh{font-size:13.5px;letter-spacing:.06em;color:#d9e8ee}
+  .kuai-tou .en{font-size:10px;letter-spacing:.24em;color:#42565f;white-space:nowrap}
+  .kuai-shen{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+  .da-shu{font-size:clamp(3.8rem,21vw,5.3rem);line-height:.92;font-weight:300;
+    letter-spacing:-.035em;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+  .da-shu .dan{font-size:15px;font-weight:400;letter-spacing:0;color:var(--hui2)}
+  .wen .da-shu{color:var(--qing)}
+  .shi .da-shu{color:var(--lan)}
+  .spark{width:clamp(108px,31vw,158px);height:70px;flex-shrink:0;display:block}
+  .zuixiao{font-size:10.5px;letter-spacing:.12em;color:#42565f;margin-top:12px}
+  .kuai.dan{opacity:.42}
+
+  /* ---------- 趋势 ---------- */
+  .qushi{padding:22px 0 8px}
+  .qushi-tou{display:flex;align-items:baseline;justify-content:space-between}
+  .qushi-tou .zh{font-size:14px;font-weight:700;letter-spacing:.03em;color:#eaf4f8}
+  .qushi-tou .en{font-size:10px;letter-spacing:.2em;color:#42565f}
+  .tuli{display:flex;gap:18px;margin-top:14px;font-size:11px;color:var(--hui2);letter-spacing:.05em}
+  .tuli i{display:inline-block;width:13px;height:2px;border-radius:2px;margin-right:7px;
+    vertical-align:middle}
+  .tu{width:100%;height:196px;display:block;margin-top:10px}
+  .zhou{display:flex;justify-content:space-between;align-items:baseline;
+    font-size:10.5px;color:#42565f;letter-spacing:.06em;margin-top:2px}
+  .zhou .zhong{color:#3a4c55}
+
+  /* ---------- 信息 ---------- */
+  .xinxi{display:grid;grid-template-columns:1fr 1fr;gap:20px 16px;padding:24px 0 26px}
+  .xinxi .k{font-size:11px;letter-spacing:.05em;color:#5b7280;margin-bottom:8px}
+  .xinxi .v{font-size:16px;letter-spacing:.01em;color:#e8f2f6;font-weight:400}
+  .xinxi .v.warn{color:var(--cheng)}
+  .xinxi .v.bad{color:var(--hong)}
+
+  /* ---------- 按钮 ---------- */
+  .caozuo{padding-bottom:14px}
+  button{width:100%;height:54px;border-radius:7px;cursor:pointer;font-family:inherit;
+    font-size:14.5px;letter-spacing:.04em;font-weight:500;
+    color:#7fe9d8;background:rgba(45,212,191,.055);
+    border:1px solid rgba(45,212,191,.32);
+    transition:.16s}
+  button:active{background:rgba(45,212,191,.13);transform:scale(.995)}
+  button:disabled{opacity:.45;cursor:default;transform:none}
+  .queren{margin-top:14px;font-size:11.5px;line-height:1.6;color:#5b7280;text-align:center;
+    letter-spacing:.02em;min-height:34px}
+  .queren.ok{color:#5eead4}
+  .queren.err{color:var(--hong)}
+  .queren.wait{color:var(--cheng)}
+
+  /* ---------- 页脚 ---------- */
+  .zu{margin-top:26px;padding-top:18px;border-top:1px solid rgba(255,255,255,.045);
+    text-align:center;font-size:9.5px;letter-spacing:.26em;color:#31434c}
+</style>
+</head>
+<body>
+<div class="bao">
+
+  <div class="ding">
+    <div class="zuo">ENV / STATION</div>
+    <div class="you">STM32 · DHT11</div>
+  </div>
+
+  <div class="fengmian">
+    <div class="ying">Local Environment Telemetry</div>
+    <h1>感知此刻的环境</h1>
+    <p class="fu">温度与湿度，来自开发板的实时测量。</p>
+    <div class="lian" id="lian"><i></i><span id="lian-wen">正在连接…</span></div>
+  </div>
+
+  <hr>
+
+  <div class="kuai wen" id="kuai-wen">
+    <div class="kuai-tou"><span class="zh">环境温度</span><span class="en">TEMPERATURE</span></div>
+    <div class="kuai-shen">
+      <div class="da-shu"><span id="wd">--</span><span class="dan">°C</span></div>
+      <canvas class="spark" id="spark-wen"></canvas>
+    </div>
+    <div class="zuixiao" id="zuixiao-wen">MIN -- / MAX --</div>
+  </div>
+
+  <hr>
+
+  <div class="kuai shi" id="kuai-shi">
+    <div class="kuai-tou"><span class="zh">相对湿度</span><span class="en">HUMIDITY</span></div>
+    <div class="kuai-shen">
+      <div class="da-shu"><span id="sd">--</span><span class="dan">%RH</span></div>
+      <canvas class="spark" id="spark-shi"></canvas>
+    </div>
+    <div class="zuixiao" id="zuixiao-shi">MIN -- / MAX --</div>
+  </div>
+
+  <hr>
+
+  <div class="qushi">
+    <div class="qushi-tou">
+      <span class="zh">环境趋势</span>
+      <span class="en"><span id="yangben">0</span> SAMPLES</span>
+    </div>
+    <div class="tuli">
+      <span><i style="background:#5eead4"></i>温度 °C</span>
+      <span><i style="background:#93c5fd"></i>湿度 %RH</span>
+    </div>
+    <canvas class="tu" id="tu"></canvas>
+    <div class="zhou">
+      <span id="zhou-zuo">--:--:--</span>
+      <span class="zhong">各曲线独立量程</span>
+      <span id="zhou-you">--:--:--</span>
+    </div>
+  </div>
+
+  <hr>
+
+  <div class="xinxi">
+    <div>
+      <div class="k">电脑收到数据的时间</div>
+      <div class="v" id="v-shou">--:--:--</div>
+    </div>
+    <div>
+      <div class="k">采集序号</div>
+      <div class="v" id="v-xu">--</div>
+    </div>
+    <div>
+      <div class="k">传感器状态</div>
+      <div class="v" id="v-cg">--</div>
+    </div>
+    <div>
+      <div class="k">数据时效</div>
+      <div class="v" id="v-sx">--</div>
+    </div>
+  </div>
+
+  <hr>
+
+  <div class="caozuo" style="padding-top:22px">
+    <button id="an">使用上位机时间校准开发板</button>
+    <div class="queren" id="queren">点击后由电脑提供当前时间，开发板校验通过并回执才算成功。</div>
+  </div>
+
+  <div class="zu">SERIAL TO WEB · LOCAL NETWORK · 115200 BPS</div>
+</div>
+
+<script>
+const el = id => document.getElementById(id);
+let shangXu = null;
+let jiaoshiDingshi = null;
+
+const ZHUANGTAI = {
+  OK:         {wen:'实时连接 · 每秒刷新',        cls:'',     age:'0'},
+  SENSOR_ERR: {wen:'传感器异常 · 显示上次有效值', cls:'warn', age:''},
+  STALE:      {wen:'数据已过期 · 无新样本',       cls:'bad',  age:''},
+  OFFLINE:    {wen:'电脑未连接 · 串口断开',       cls:'bad',  age:''},
+  WAITING:    {wen:'等待开发板上传…',             cls:'idle', age:''}
+};
+
+function shi_jian(biao) {
+  const d = new Date(biao * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+/* 小趋势：不带坐标轴，只画走势 */
+function hua_spark(cv, arr, se) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+
+  // 有一条极淡的基准线
+  g.strokeStyle = 'rgba(255,255,255,.06)';
+  g.lineWidth = 1;
+  g.beginPath(); g.moveTo(0, h - 6); g.lineTo(w, h - 6); g.stroke();
+
+  if (!arr || arr.length < 2) return;
+
+  const mn = Math.min(...arr), mx = Math.max(...arr);
+  const kuan = (mx - mn) < 0.4 ? 0.4 : (mx - mn);
+  const X = i => (i / (arr.length - 1)) * (w - 2) + 1;
+  const Y = v => h - 6 - ((v - mn) / kuan) * (h - 26) - 6;
+
+  g.beginPath();
+  arr.forEach((v, i) => { i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); });
+  g.strokeStyle = se;
+  g.lineWidth = 1.6;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.stroke();
+
+  g.beginPath();
+  g.arc(X(arr.length - 1), Y(arr[arr.length - 1]), 2.2, 0, Math.PI * 2);
+  g.fillStyle = se;
+  g.fill();
+}
+
+/* 主趋势：虚线网格 + 两条各自独立量程的曲线 */
+function hua_tu(ls) {
+  const cv = el('tu');
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+
+  // 横向虚线
+  g.strokeStyle = 'rgba(255,255,255,.085)';
+  g.lineWidth = 1;
+  g.setLineDash([2, 5]);
+  for (let i = 1; i <= 3; i++) {
+    const y = (h - 12) * i / 4 + 4;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+  }
+  g.setLineDash([]);
+
+  if (!ls || ls.length < 2) {
+    g.fillStyle = '#33454e';
+    g.font = '12px -apple-system,sans-serif';
+    g.textAlign = 'center';
+    g.fillText('等待更多样本…', w / 2, h / 2);
+    return;
+  }
+
+  const ts = ls.map(p => p.t), hs = ls.map(p => p.h);
+  const X = i => (i / (ls.length - 1)) * (w - 2) + 1;
+
+  function hua(arr, se) {
+    const mn = Math.min(...arr), mx = Math.max(...arr);
+    const kuan = (mx - mn) < 0.4 ? 0.4 : (mx - mn);
+    const Y = v => (h - 12) - ((v - mn) / kuan) * (h - 34) - 8;
+
+    g.beginPath();
+    arr.forEach((v, i) => { i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); });
+    g.strokeStyle = se;
+    g.lineWidth = 1.7;
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    g.stroke();
+  }
+
+  hua(ts, '#5eead4');
+  hua(hs, '#93c5fd');
+}
+
+function hua_shuju(d) {
+  const sy = d.sample;
+  const ls = d.history || [];
+  const zt = ZHUANGTAI[d.state] || ZHUANGTAI.WAITING;
+
+  // 状态行
+  el('lian').className = 'lian ' + zt.cls;
+  el('lian-wen').textContent = zt.wen;
+
+  // 数值
+  el('wd').textContent = sy ? sy.temp.toFixed(1) : '--';
+  el('sd').textContent = sy ? sy.humi.toFixed(1) : '--';
+
+  // 有效时才亮，过期或断开把区块压暗
+  const liang = (d.state === 'OK');
+  el('kuai-wen').classList.toggle('dan', !liang);
+  el('kuai-shi').classList.toggle('dan', !liang);
+
+  // MIN / MAX 取历史范围，没数据就打横线
+  if (ls.length >= 2) {
+    const wd = ls.map(p => p.t), sd = ls.map(p => p.h);
+    el('zuixiao-wen').textContent =
+      'MIN ' + Math.min(...wd).toFixed(1) + ' / MAX ' + Math.max(...wd).toFixed(1);
+    el('zuixiao-shi').textContent =
+      'MIN ' + Math.min(...sd).toFixed(1) + ' / MAX ' + Math.max(...sd).toFixed(1);
+  } else {
+    el('zuixiao-wen').textContent = 'MIN -- / MAX --';
+    el('zuixiao-shi').textContent = 'MIN -- / MAX --';
+  }
+
+  el('yangben').textContent = ls.length;
+  hua_spark(el('spark-wen'), ls.map(p => p.t), '#5eead4');
+  hua_spark(el('spark-shi'), ls.map(p => p.h), '#93c5fd');
+  hua_tu(ls);
+
+  if (ls.length >= 1) {
+    el('zhou-zuo').textContent = shi_jian(ls[0].ts);
+    el('zhou-you').textContent = shi_jian(ls[ls.length - 1].ts);
+  }
+
+  // 指标
+  el('v-shou').textContent = d.recv_at || '--:--:--';
+  el('v-xu').textContent = sy ? sy.seq : '--';
+
+  if (!sy) {
+    el('v-cg').textContent = '--';
+    el('v-cg').className = 'v';
+  } else if (sy.sensor === 'OK') {
+    el('v-cg').textContent = '采集正常';
+    el('v-cg').className = 'v';
+  } else {
+    el('v-cg').textContent = '传感器异常 ' + sy.err;
+    el('v-cg').className = 'v warn';
+  }
+
+  if (d.age === null || d.age === undefined) {
+    el('v-sx').textContent = '--';
+    el('v-sx').className = 'v';
+  } else {
+    const miao = Math.max(0, Math.round(d.age));
+    el('v-sx').textContent = miao + ' 秒前';
+    el('v-sx').className = 'v' + (d.age > d.expire_after ? ' bad' : (d.age > 3 ? ' warn' : ''));
+  }
+
+  // 序号跳动时给个青色提示
+  if (sy && sy.seq !== shangXu) {
+    shangXu = sy.seq;
+    el('v-xu').style.transition = 'none';
+    el('v-xu').style.color = '#5eead4';
+    setTimeout(() => { el('v-xu').style.transition = 'color .5s'; el('v-xu').style.color = ''; }, 220);
+  }
+}
+
+async function la() {
+  try {
+    const r = await fetch('/api/latest', { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    hua_shuju(await r.json());
+  } catch (e) {
+    el('lian').className = 'lian bad';
+    el('lian-wen').textContent = '连不上网关 · 检查电脑上的服务';
+  }
+}
+
+async function jiao_shi() {
+  const an = el('an'), q = el('queren');
+  an.disabled = true;
+  q.className = 'queren wait';
+  q.textContent = '正在发送…';
+
+  try {
+    const r = await fetch('/api/settime', { method: 'POST' });
+    if (r.status !== 202) {
+      q.className = 'queren err';
+      q.textContent = '网关返回 ' + r.status + '，请求未被受理。';
+      an.disabled = false;
+      return;
+    }
+    const d = await r.json();
+    q.className = 'queren wait';
+    q.textContent = '已排队 #' + d.id + '（202 仅代表收到请求），等待开发板校验并回执…';
+
+    clearInterval(jiaoshiDingshi);
+    let n = 0;
+    jiaoshiDingshi = setInterval(async () => {
+      n++;
+      try {
+        const rr = await fetch('/api/settime/' + d.id, { cache: 'no-store' });
+        const jj = await rr.json();
+        if (jj.state === 'DONE' && jj.result === 'OK') {
+          clearInterval(jiaoshiDingshi);
+          q.className = 'queren ok';
+          q.textContent = '开发板已确认校时成功：' + (jj.device_time || '--');
+          an.disabled = false;
+          la();
+        } else if (jj.state === 'FAILED') {
+          clearInterval(jiaoshiDingshi);
+          q.className = 'queren err';
+          q.textContent = '开发板拒绝了这个时间（' + (jj.result || '') + '），时间未改动。';
+          an.disabled = false;
+        } else if (jj.state === 'TIMEOUT' || n > 9) {
+          clearInterval(jiaoshiDingshi);
+          q.className = 'queren err';
+          q.textContent = '已排队但没等到回执，不能算成功。请检查串口是否连着。';
+          an.disabled = false;
+        }
+      } catch (e) {
+        if (n > 9) {
+          clearInterval(jiaoshiDingshi);
+          q.className = 'queren err';
+          q.textContent = '查询结果失败，网络或网关已断。';
+          an.disabled = false;
+        }
+      }
+    }, 700);
+
+  } catch (e) {
+    q.className = 'queren err';
+    q.textContent = '请求没发出去，检查电脑上的网关是否还在运行。';
+    an.disabled = false;
+  }
+}
+
+el('an').addEventListener('click', jiao_shi);
+window.addEventListener('resize', la);
+setInterval(la, 1000);
+la();
+</script>
+</body>
+</html>

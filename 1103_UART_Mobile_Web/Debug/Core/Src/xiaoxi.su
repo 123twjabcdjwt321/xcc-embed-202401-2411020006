@@ -1,0 +1,6 @@
+../Core/Src/xiaoxi.c:19:16:XX_XiaoYan	24	static
+../Core/Src/xiaoxi.c:34:6:XX_FaHang	152	static
+../Core/Src/xiaoxi.c:70:6:XX_FaENV	152	static
+../Core/Src/xiaoxi.c:101:6:XX_FaERR	96	static
+../Core/Src/xiaoxi.c:116:6:XX_FaACK	104	static
+../Core/Src/xiaoxi.c:132:6:XX_FaTIME	96	static

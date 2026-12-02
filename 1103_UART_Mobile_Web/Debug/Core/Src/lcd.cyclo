@@ -1,0 +1,12 @@
+../Core/Src/lcd.c:30:13:LCD_XieMingLing	1
+../Core/Src/lcd.c:35:13:LCD_XieShuJu	1
+../Core/Src/lcd.c:41:13:LCD_SheChuang	1
+../Core/Src/lcd.c:61:13:LCD_FSMC_Init	1
+../Core/Src/lcd.c:107:13:LCD_MianBanInit	1
+../Core/Src/lcd.c:150:6:LCD_Init	1
+../Core/Src/lcd.c:156:6:LCD_TianChong	2
+../Core/Src/lcd.c:169:6:LCD_QingPing	1
+../Core/Src/lcd.c:174:6:LCD_HuaDian	3
+../Core/Src/lcd.c:192:6:LCD_XianShiZi	7
+../Core/Src/lcd.c:234:6:LCD_XianShiChuan	2
+../Core/Src/lcd.c:250:10:LCD_ChuanKuan	3
